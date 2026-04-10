@@ -1,9 +1,14 @@
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
-#include <ostream>
-#include <sstream>
-#include <string>
 #include <vector>
+
+#ifdef _WIN32
+
+#elif defined(__liunx__) || defined(__APPLE__)
+#include <termios.h>
+
+#endif
 
 namespace fs = std::filesystem;
 // Improve the file searching algorithm
@@ -43,9 +48,11 @@ int main() {
     std::string cmd = tokens[0];
     if (cmd == "cd") {
       if (tokens.size() < 2) {
-        std::cout << "cd: missign argument \n";
+        std::cout << "cd: missing argument \n";
       } else {
         std::string path = tokens[1];
+        std::transform(path.begin(), path.end(), path.begin(),
+                       [](unsigned char c) { return std::tolower(c); });
         search_directory(path);
 
         std::cout << "\033[2;90m" << "Changing the path to:" << path
