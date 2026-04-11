@@ -1,14 +1,10 @@
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <iostream>
-#include <vector>
-
-#ifdef _WIN32
-
-#elif defined(__liunx__) || defined(__APPLE__)
 #include <termios.h>
-
-#endif
+#include <unistd.h>
+#include <vector>
 
 namespace fs = std::filesystem;
 // Improve the file searching algorithm
@@ -31,10 +27,20 @@ void search_directory(std::string query) {
 }
 
 int main() {
-  std::cout << "Hi, I'm nave!" << "\n";
-  std::string line;
-  while (std::getline(std::cin, line)) {
-    std::istringstream ss(line);
+  struct termios t;
+  tcgetattr(STDIN_FILENO, &t);
+
+  t.c_lflag &= ~(ICANON | ECHO);
+  tcsetattr(STDIN_FILENO, TCSANOW, &t);
+
+  printf("Raw mode: type a char (no Enter needed): ");
+  fflush(stdout);
+  char c = getchar();
+  printf("\nYou typed: %c\n", c);
+
+  while (fflush(stdout)) {
+    char c = getchar();
+    std::istringstream ss(c);
     std::vector<std::string> tokens;
     std::string token;
 
