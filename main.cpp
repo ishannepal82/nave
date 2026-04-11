@@ -8,7 +8,7 @@
 
 namespace fs = std::filesystem;
 // Improve the file searching algorithm
-void search_directory(std::string query) {
+void search_directory(std::string &query) {
   fs::path root = ".";
 
   for (const fs::directory_entry &entry :
@@ -19,28 +19,17 @@ void search_directory(std::string query) {
 
         std::cout << "Path is: " << entry.path().filename().string()
                   << std::endl;
+        query.clear();
       } else {
-        std::cout << "..." << std::endl;
       }
     }
   }
 }
 
 int main() {
-  struct termios t;
-  tcgetattr(STDIN_FILENO, &t);
-
-  t.c_lflag &= ~(ICANON | ECHO);
-  tcsetattr(STDIN_FILENO, TCSANOW, &t);
-
-  printf("Raw mode: type a char (no Enter needed): ");
-  fflush(stdout);
-  char c = getchar();
-  printf("\nYou typed: %c\n", c);
-
-  while (fflush(stdout)) {
-    char c = getchar();
-    std::istringstream ss(c);
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    std::istringstream ss(line);
     std::vector<std::string> tokens;
     std::string token;
 
@@ -56,11 +45,23 @@ int main() {
       if (tokens.size() < 2) {
         std::cout << "cd: missing argument \n";
       } else {
-        std::string path = tokens[1];
-        std::transform(path.begin(), path.end(), path.begin(),
-                       [](unsigned char c) { return std::tolower(c); });
-        search_directory(path);
+        std::string path;
+        while (1) {
+          struct termios t;
+          tcgetattr(STDIN_FILENO, &t);
 
+          t.c_lflag &= ~(ICANON | ECHO);
+          tcsetattr(STDIN_FILENO, TCSANOW, &t);
+          printf("Raw mode: type a char (no Enter needed): ");
+
+          fflush(stdout);
+          char c = getchar();
+          printf("\nYou typed: %c\n", c);
+          path += c;
+          std::transform(path.begin(), path.end(), path.begin(),
+                         [](unsigned char c) { return std::tolower(c); });
+          search_directory(path);
+        }
         std::cout << "\033[2;90m" << "Changing the path to:" << path
                   << "\033[0m" << std::endl;
       }
